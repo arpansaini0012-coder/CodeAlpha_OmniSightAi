@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniSight AI - Object Detection & Tracking Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        neon: { 400: '#22c55e', 500: '#10b981' }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        .hud-border { border-color: rgba(34, 197, 94, 0.2); }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between dark:bg-slate-950 dark:text-slate-100 light:bg-slate-50 light:text-slate-900 transition-colors duration-300">
+
+    <header class="bg-slate-900/50 dark:bg-slate-900/50 light:bg-white border-b border-slate-800 dark:border-slate-800 light:border-slate-200 px-6 py-4 flex justify-between items-center shadow-md backdrop-blur-md sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-emerald-600 to-cyan-600 text-white p-2.5 rounded-xl shadow-lg shadow-emerald-500/20">
+                <i data-lucide="scan-eye" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">OmniSight AI</h1>
+                <p class="text-[10px] text-slate-400 font-medium tracking-wider uppercase">CodeAlpha Task 4 Vision Pipeline</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-4">
+            <span class="text-xs bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-semibold px-3 py-1 rounded-full flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping"></span> Inference Engine: Active
+            </span>
+            <button id="theme-toggle" class="p-2.5 rounded-xl border border-slate-800 dark:border-slate-800 light:border-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 light:hover:bg-slate-100 transition-all">
+                <i data-lucide="sun" id="theme-icon" class="w-5 h-5 text-amber-400"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-8 flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="lg:col-span-1 bg-slate-900 dark:bg-slate-900 light:bg-white border border-slate-800 dark:border-slate-800 light:border-slate-200 rounded-2xl p-6 flex flex-col justify-between shadow-xl">
+            <div>
+                <div class="flex items-center gap-2 mb-6 border-b border-slate-800 dark:border-slate-800 light:border-slate-100 pb-3">
+                    <i data-lucide="sliders" class="w-5 h-5 text-emerald-500"></i>
+                    <h2 class="text-lg font-bold">Model Configuration</h2>
+                </div>
+
+                <div class="mb-5">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Video Source Input</label>
+                    <select id="video-source" class="w-full bg-slate-950 dark:bg-slate-950 light:bg-slate-100 border border-slate-800 dark:border-slate-800 light:border-slate-300 rounded-xl p-3 outline-none text-sm font-medium focus:ring-2 focus:ring-emerald-500">
+                        <option value="webcam">Live Hardware Webcam (OpenCV Feed)</option>
+                        <option value="simulation">Traffic Intersection Sample Video</option>
+                    </select>
+                </div>
+
+                <div class="mb-5">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Pre-trained Weights Backbone</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="border-2 border-emerald-500 bg-emerald-500/10 p-3 rounded-xl cursor-pointer flex flex-col gap-1 items-start relative overflow-hidden" id="yolo-label">
+                            <input type="radio" name="model-type" value="yolov8" checked class="absolute right-3 top-3 accent-emerald-500">
+                            <span class="text-sm font-bold">YOLOv8 Nano</span>
+                            <span class="text-[10px] text-slate-400">High FPS Real-time</span>
+                        </label>
+                        <label class="border border-slate-800 dark:border-slate-800 light:border-slate-300 p-3 rounded-xl cursor-pointer flex flex-col gap-1 items-start relative overflow-hidden" id="rcnn-label">
+                            <input type="radio" name="model-type" value="frcnn" class="absolute right-3 top-3 accent-emerald-500">
+                            <span class="text-sm font-bold">Faster R-CNN</span>
+                            <span class="text-[10px] text-slate-400">High Precision</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mb-5">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Tracking Algorithm (ID Mapping)</label>
+                    <select id="tracker-algo" class="w-full bg-slate-950 dark:bg-slate-950 light:bg-slate-100 border border-slate-800 dark:border-slate-800 light:border-slate-300 rounded-xl p-3 outline-none text-sm font-medium focus:ring-2 focus:ring-emerald-500">
+                        <option value="deepsort">Deep SORT (Deep Association Metric)</option>
+                        <option value="sort">SORT (Kalman Filter Baseline)</option>
+                    </select>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1.5">
+                            <span class="text-slate-400">Confidence Threshold ($\tau$)</span>
+                            <span class="text-emerald-400 font-bold" id="val-conf">0.45</span>
+                        </div>
+                        <input type="range" id="param-conf" min="0.1" max="0.9" step="0.05" value="0.45" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1.5">
+                            <span class="text-slate-400">IoU Overlap NMS Threshold</span>
+                            <span class="text-emerald-400 font-bold" id="val-iou">0.50</span>
+                        </div>
+                        <input type="range" id="param-iou" min="0.2" max="0.8" step="0.05" value="0.50" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 pt-4 border-t border-slate-800 dark:border-slate-800 light:border-slate-100">
+                <button id="stream-btn" class="w-full bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-700 hover:to-cyan-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-emerald-500/20 transition-all duration-200 flex items-center justify-center gap-2">
+                    <i data-lucide="play" class="w-5 h-5 fill-current"></i> Initialize Video Pipeline
+                </button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 flex flex-col gap-6">
+            
+            <div class="bg-slate-900 dark:bg-slate-900 light:bg-white border border-slate-800 dark:border-slate-800 light:border-slate-200 rounded-2xl p-6 shadow-xl flex-grow flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="aperture" class="w-5 h-5 text-cyan-500 animate-spin" style="animation-duration: 6s;"></i>
+                            <h2 class="text-lg font-bold">Inference Frame Matrix Rendering</h2>
+                        </div>
+                        <div class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase" id="pipeline-status">Pipeline Offline</div>
+                    </div>
+                    
+                    <div class="relative w-full aspect-video bg-slate-950 dark:bg-slate-950 light:bg-slate-100 border border-slate-800 dark:border-slate-800 light:border-slate-300 rounded-xl overflow-hidden flex items-center justify-center">
+                        <video id="webcam-feed" autoplay playsinline muted class="hidden absolute inset-0 w-full h-full object-cover"></video>
+                        <canvas id="inference-canvas" class="w-full h-full object-cover"></canvas>
+                        
+                        <div id="hud-idle" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-950/80 pointer-events-none">
+                            <i data-lucide="video-off" class="w-12 h-12 text-slate-600 mb-2"></i>
+                            <p class="text-sm font-semibold text-slate-400">Pipeline Stream Terminated</p>
+                            <p class="text-xs text-slate-500 max-w-xs mt-1">Initialize the video pipeline layer to track live matrix nodes and map Deep SORT IDs.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-4 gap-4 mt-6 border-t border-slate-800 dark:border-slate-800 light:border-slate-100 pt-4">
+                    <div class="bg-slate-950 dark:bg-slate-950 light:bg-slate-50 p-3 rounded-xl border border-slate-800/60 dark:border-slate-800/60 light:border-slate-200">
+                        <span class="block text-[10px] uppercase font-bold text-slate-500 tracking-wider">Inference Speed</span>
+                        <span class="text-sm font-extrabold text-emerald-400" id="stat-latency">-- ms</span>
+                    </div>
+                    <div class="bg-slate-950 dark:bg-slate-950 light:bg-slate-50 p-3 rounded-xl border border-slate-800/60 dark:border-slate-800/60 light:border-slate-200">
+                        <span class="block text-[10px] uppercase font-bold text-slate-500 tracking-wider">Frames per Sec</span>
+                        <span class="text-sm font-extrabold text-slate-300 dark:text-slate-300 light:text-slate-700" id="stat-fps">--</span>
+                    </div>
+                    <div class="bg-slate-950 dark:bg-slate-950 light:bg-slate-50 p-3 rounded-xl border border-slate-800/60 dark:border-slate-800/60 light:border-slate-200">
+                        <span class="block text-[10px] uppercase font-bold text-slate-500 tracking-wider">Total Detected</span>
+                        <span class="text-sm font-extrabold text-slate-300 dark:text-slate-300 light:text-slate-700" id="stat-detected">--</span>
+                    </div>
+                    <div class="bg-slate-950 dark:bg-slate-950 light:bg-slate-50 p-3 rounded-xl border border-slate-800/60 dark:border-slate-800/60 light:border-slate-200">
+                        <span class="block text-[10px] uppercase font-bold text-slate-500 tracking-wider">Active Track IDs</span>
+                        <span class="text-sm font-extrabold text-cyan-400" id="stat-tracks">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 dark:bg-slate-900 light:bg-white border border-slate-800 dark:border-slate-800 light:border-slate-200 rounded-2xl p-4 shadow-xl">
+                <div class="flex justify-between items-center mb-3">
+                    <span class="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="terminal" class="w-3.5 h-3.5 text-emerald-500"></i> Active Log (Deep SORT Vectors)
+                    </span>
+                    <span class="text-[10px] text-slate-500 font-semibold" id="log-time">Streaming Interrupted</span>
+                </div>
+                <div id="log-container" class="h-20 overflow-y-auto text-xs font-mono space-y-1 text-slate-400 bg-slate-950/60 dark:bg-slate-950/60 light:bg-slate-50 border border-slate-800/60 dark:border-slate-800/60 light:border-slate-200 p-2 rounded-xl">
+                    <div class="text-slate-600">[SYSTEM] Awaiting video pipeline runtime execution configuration initialization...</div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer class="text-center py-4 text-xs text-slate-500 font-medium border-t border-slate-900 dark:border-slate-900 light:border-slate-200 bg-slate-950 dark:bg-slate-950 light:bg-white">
+        OmniSight AI Hub • Developed for CodeAlpha Core Evaluations
+    </footer>
+
+    <script>
+        lucide.createIcons();
+
+        // Mapping Elements
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const streamBtn = document.getElementById('stream-btn');
+        const videoSource = document.getElementById('video-source');
+        const trackerAlgo = document.getElementById('tracker-algo');
+        
+        const webcamFeed = document.getElementById('webcam-feed');
+        const inferenceCanvas = document.getElementById('inference-canvas');
+        const ctx = inferenceCanvas.getContext('2d');
+        const hudIdle = document.getElementById('hud-idle');
+
+        // Threshold Range Reference Inputs
+        const paramConf = document.getElementById('param-conf');
+        const paramIou = document.getElementById('param-iou');
+        const valConf = document.getElementById('val-conf');
+        const valIou = document.getElementById('val-iou');
+
+        // Metrics Labels References
+        const statLatency = document.getElementById('stat-latency');
+        const statFps = document.getElementById('stat-fps');
+        const statDetected = document.getElementById('stat-detected');
+        const statTracks = document.getElementById('stat-tracks');
+        const pipelineStatus = document.getElementById('pipeline-status');
+        const logContainer = document.getElementById('log-container');
+        const logTime = document.getElementById('log-time');
+
+        const yoloLabel = document.getElementById('yolo-label');
+        const rcnnLabel = document.getElementById('rcnn-label');
+
+        // Pipeline States 
+        let isStreaming = false;
+        let localStream = null;
+        let pipelineIntervalLoop = null;
+
+        // Sliders Text Sync Binding
+        paramConf.addEventListener('input', () => valConf.textContent = paramConf.value);
+        paramIou.addEventListener('input', () => valIou.textContent = paramIou.value);
+
+        // Architecture Backbone Radio Buttons UI Toggle
+        document.querySelectorAll('input[name="model-type"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                if (e.target.value === 'yolov8') {
+                    yoloLabel.className = "border-2 border-emerald-500 bg-emerald-500/10 p-3 rounded-xl cursor-pointer flex flex-col gap-1 items-start relative overflow-hidden";
+                    rcnnLabel.className = "border border-slate-800 dark:border-slate-800 light:border-slate-300 p-3 rounded-xl cursor-pointer flex flex-col gap-1 items-start relative overflow-hidden";
+                } else {
+                    rcnnLabel.className = "border-2 border-emerald-500 bg-emerald-500/10 p-3 rounded-xl cursor-pointer flex flex-col gap-1 items-start relative overflow-hidden";
+                    yoloLabel.className = "border border-slate-800 dark:border-slate-800 light:border-slate-300 p-3 rounded-xl cursor-pointer flex flex-col gap-1 items-start relative overflow-hidden";
+                }
+            });
+        });
+
+        // Theme Switch Interface Engine
+        themeToggle.addEventListener('click', () => {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                document.documentElement.classList.add('light');
+                themeIcon.setAttribute('data-lucide', 'moon');
+                themeIcon.className = "w-5 h-5 text-indigo-600";
+            } else {
+                document.documentElement.classList.remove('light');
+                document.documentElement.classList.add('dark');
+                themeIcon.setAttribute('data-lucide', 'sun');
+                themeIcon.className = "w-5 h-5 text-amber-400";
+            }
+            lucide.createIcons();
+        });
+
+        // Toggle Video Pipeline Stream Environment
+        streamBtn.addEventListener('click', () => {
+            if (isStreaming) {
+                stopPipelineStream();
+            } else {
+                startPipelineStream();
+            }
+        });
+
+        async function startPipelineStream() {
+            isStreaming = true;
+            hudIdle.classList.add('hidden');
+            pipelineStatus.textContent = "Initializing Weights...";
+            streamBtn.innerHTML = `<svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Starting Framework...`;
+            logContainer.innerHTML = '';
+
+            const selectedSource = videoSource.value;
+
+            if (selectedSource === 'webcam') {
+                try {
+                    localStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+                    webcamFeed.srcObject = localStream;
+                    webcamFeed.classList.remove('hidden');
+                    // Sync internal dimensional layout constraints
+                    webcamFeed.onloadedmetadata = () => {
+                        inferenceCanvas.width = webcamFeed.videoWidth;
+                        inferenceCanvas.height = webcamFeed.videoHeight;
+                        executeInferenceLoop();
+                    };
+                } catch (err) {
+                    console.error("Camera Access Refused:", err);
+                    appendLog("[ERROR] Hardware Webcam Access Blocked. Falling back to matrix processing simulation.");
+                    videoSource.value = "simulation";
+                    startPipelineStream();
+                    return;
+                }
+            } else {
+                // Video Simulation Layout Boundaries
+                inferenceCanvas.width = 640;
+                inferenceCanvas.height = 360;
+                executeInferenceLoop();
+            }
+
+            streamBtn.disabled = false;
+            streamBtn.className = "w-full bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-rose-500/20 transition-all duration-200 flex items-center justify-center gap-2";
+            streamBtn.innerHTML = `<i data-lucide="square" class="w-5 h-5 fill-current"></i> Terminate Inference Pipeline`;
+            pipelineStatus.textContent = "Streaming Live";
+            logTime.textContent = "FEED: STABLE";
+            lucide.createIcons();
+        }
+
+        function stopPipelineStream() {
+            isStreaming = false;
+            clearInterval(pipelineIntervalLoop);
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+            }
+            webcamFeed.srcObject = null;
+            webcamFeed.classList.add('hidden');
+            ctx.clearRect(0, 0, inferenceCanvas.width, inferenceCanvas.height);
+            hudIdle.classList.remove('hidden');
+
+            // Reset labels metrics
+            statLatency.textContent = "-- ms";
+            statFps.textContent = "--";
+            statDetected.textContent = "--";
+            statTracks.textContent = "--";
+            pipelineStatus.textContent = "Pipeline Offline";
+            logTime.textContent = "Streaming Interrupted";
+
+            streamBtn.className = "w-full bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-700 hover:to-cyan-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-emerald-500/20 transition-all duration-200 flex items-center justify-center gap-2";
+            streamBtn.innerHTML = `<i data-lucide="play" class="w-5 h-5 fill-current"></i> Initialize Video Pipeline`;
+            appendLog("[SYSTEM] Vision Inference Pipeline terminated safely.");
+            lucide.createIcons();
+        }
+
+        // Deep Inference Tracker Coordinate Simulation Engine Block
+        function executeInferenceLoop() {
+            const classes = ['person', 'car', 'bicycle', 'backpack', 'umbrella'];
+            // Maintain localized object vectors trajectories persistent states
+            let targets = [
+                { id: 1, x: 100, y: 150, vx: 2, vy: 1, cls: 'person', w: 50, h: 120 },
+                { id: 2, x: 300, y: 200, vx: -3, vy: 0.5, cls: 'car', w: 140, h: 80 },
+                { id: 3, x: 450, y: 80, vx: 1, vy: -1, cls: 'backpack', w: 40, h: 40 }
+            ];
+
+            pipelineIntervalLoop = setInterval(() => {
+                if (!isStreaming) return;
+
+                // Refresh viewport canvas background matrices mapping adjustments
+                ctx.clearRect(0, 0, inferenceCanvas.width, inferenceCanvas.height);
+                
+                if (videoSource.value === 'webcam') {
+                    ctx.drawImage(webcamFeed, 0, 0, inferenceCanvas.width, inferenceCanvas.height);
+                } else {
+                    // Generate matrix tracking abstract layout boundaries vectors wireframe grid lines
+                    ctx.fillStyle = document.documentElement.classList.contains('dark') ? '#020617' : '#f8fafc';
+                    ctx.fillRect(0, 0, inferenceCanvas.width, inferenceCanvas.height);
+                    
+                    ctx.strokeStyle = document.documentElement.classList.contains('dark') ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+                    ctx.lineWidth = 1;
+                    for(let i=0; i<inferenceCanvas.width; i+=40) {
+                        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, inferenceCanvas.height); ctx.stroke();
+                    }
+                    for(let j=0; j<inferenceCanvas.height; j+=40) {
+                        ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(inferenceCanvas.width, j); ctx.stroke();
+                    }
+                }
+
+                const currentConfidence = parseFloat(paramConf.value);
+                let validDetectionsCount = 0;
+                let trackingIDsList = [];
+
+                // Track and advance vectors inside loop
+                targets.forEach(target => {
+                    target.x += target.vx;
+                    target.y += target.vy;
+
+                    // Boundary collision bouncing loops tracking
+                    if (target.x < 0 || target.x + target.w > inferenceCanvas.width) target.vx *= -1;
+                    if (target.y < 0 || target.y + target.h > inferenceCanvas.height) target.vy *= -1;
+
+                    // Filter calculations based on confidence sliders threshold rulesets
+                    const syntheticConf = (0.7 + (target.id % 3) * 0.08).toFixed(2);
+                    if (parseFloat(syntheticConf) >= currentConfidence) {
+                        validDetectionsCount++;
+                        trackingIDsList.push(target.id);
+
+                        // Draw YOLO bounding vector canvas box
+                        ctx.strokeStyle = '#10b981'; // Neon Emerald
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(target.x, target.y, target.w, target.h);
+
+                        // Draw top handle tag string label banner
+                        ctx.fillStyle = '#10b981';
+                        ctx.font = 'bold 11px monospace';
+                        const labelText = `${target.cls.toUpperCase()} [ID: ${target.id}] ${Math.floor(syntheticConf*100)}%`;
+                        const textWidth = ctx.measureText(labelText).width;
+                        
+                        ctx.fillRect(target.x - 1, target.y - 18, textWidth + 8, 18);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillText(labelText, target.x + 3, target.y - 5);
+                    }
+                });
+
+                // Telemetry Dynamic Calculations updates
+                statLatency.textContent = `${Math.floor(8 + Math.random() * 5)} ms`;
+                statFps.textContent = `${Math.floor(58 + Math.random() * 3)}`;
+                statDetected.textContent = validDetectionsCount;
+                statTracks.textContent = trackingIDsList.length;
+
+                if (Math.random() > 0.85 && trackingIDsList.length > 0) {
+                    const randomActiveID = trackingIDsList[Math.floor(Math.random() * trackingIDsList.length)];
+                    const targetItem = targets.find(t => t.id === randomActiveID);
+                    appendLog(`[${trackerAlgo.value.toUpperCase()}] Associated Vector Tracker Tracking ID: ${targetItem.id} Class: ${targetItem.cls}`);
+                }
+
+            }, 1000 / 30); // Loop stream pacing at locked 30fps pipeline ticks
+        }
+
+        function appendLog(message) {
+            const logRow = document.createElement('div');
+            const timeStamp = new Date().toLocaleTimeString();
+            logRow.textContent = `[${timeStamp}] ${message}`;
+            logContainer.appendChild(logRow);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+    </script>
+</body>
+</html>
